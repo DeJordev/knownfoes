@@ -1,0 +1,61 @@
+## Interface: 16001
+## Title: Known Foes
+## Notes: Remembers the enemy players who killed you and tells only you when you see them again.
+## Notes-esES: Recuerda a los jugadores enemigos que te mataron y te avisa solo a ti cuando vuelves a verlos.
+## Notes-esMX: Recuerda a los jugadores enemigos que te mataron y te avisa solo a ti cuando vuelves a verlos.
+## Notes-deDE: Merkt sich feindliche Spieler, die dich getötet haben, und warnt nur dich, wenn du sie wiedersiehst.
+## Notes-frFR: Mémorise les joueurs ennemis qui vous ont tué et n'avertit que vous lorsque vous les revoyez.
+## Notes-itIT: Ricorda i giocatori nemici che ti hanno ucciso e avvisa solo te quando li rivedi.
+## Notes-ptBR: Lembra os jogadores inimigos que mataram você e avisa apenas você ao vê-los novamente.
+## Notes-ruRU: Запоминает вражеских игроков, убивших вас, и оповещает только вас при новой встрече.
+## Notes-koKR: 당신을 처치한 적 플레이어를 기억하고 다시 만났을 때 당신에게만 알려줍니다.
+## Notes-zhCN: 记住击杀过你的敌对玩家，并在再次见到他们时仅向你发出提醒。
+## Notes-zhTW: 記住擊殺過你的敵對玩家，並在再次見到他們時僅向你發出提醒。
+## Category: PvP
+## Category-esES: JcJ
+## Category-esMX: JcJ
+## Category-frFR: JcJ
+## Category-ptBR: JxJ
+## Version: 0.1.0
+## SavedVariables: KnownFoesDB
+## SavedVariablesPerCharacter: KnownFoesCharDB
+## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
+## AddonCompartmentFunc: KnownFoes_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: KnownFoes_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: KnownFoes_OnAddonCompartmentLeave
+
+Locales/Locale.lua
+Locales/enUS.lua
+Locales/esES.lua
+Locales/esMX.lua
+Locales/deDE.lua
+Locales/frFR.lua
+Locales/itIT.lua
+Locales/ptBR.lua
+Locales/ruRU.lua
+Locales/koKR.lua
+Locales/zhCN.lua
+Locales/zhTW.lua
+Domain/Secret.lua
+Domain/Recap.lua
+Domain/Encounter.lua
+Domain/KnownEnemies.lua
+Domain/Recognition.lua
+Domain/Sightings.lua
+Domain/Ring.lua
+Persistence/Schema.lua
+Persistence/Store.lua
+Persistence/Preferences.lua
+Platform/Client.lua
+UI/Style.lua
+UI/Widgets.lua
+Recording/Picker.lua
+Recording/Recording.lua
+Recognition/Toast.lua
+Recognition/Recognition.lua
+Recognition/Tooltip.lua
+History/Window.lua
+Settings/Panel.lua
+Minimap/Access.lua
+Commands/Slash.lua
+Core.lua

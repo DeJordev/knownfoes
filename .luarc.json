@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.1",
+  "runtime.builtin": {
+    "basic": "disable",
+    "debug": "disable",
+    "io": "disable",
+    "math": "disable",
+    "os": "disable",
+    "package": "disable",
+    "string": "disable",
+    "table": "disable",
+    "utf8": "disable"
+  },
+  "workspace.library": [
+    ".tools/wow-api/Annotations/Core",
+    "${3rd}/busted/library",
+    "${3rd}/luassert/library"
+  ],
+  "diagnostics.globals": [
+    "SlashCmdList",
+    "ButtonFrameTemplate_HidePortrait",
+    "CreateDataProvider",
+    "CreateScrollBoxListLinearView",
+    "LOCALIZED_CLASS_NAMES_MALE",
+    "NineSliceUtil",
+    "RAID_CLASS_COLORS",
+    "ScrollUtil",
+    "Settings",
+    "SettingsPanel",
+    "SOUNDKIT",
+    "TooltipDataProcessor",
+    "UISpecialFrames"
+  ],
+  "workspace.ignoreDir": [".tools"],
+  "workspace.checkThirdParty": false
+}

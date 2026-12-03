@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="KNOWNFOES_TOGGLE" category="BINDING_HEADER_KNOWNFOES">
+    KnownFoes_ToggleHistory()
+  </Binding>
+</Bindings>

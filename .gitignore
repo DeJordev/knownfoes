@@ -1,0 +1,8 @@
+# Development tools installed by `make setup`
+/.tools/
+
+# Packages built by `make package`
+/dist/
+
+# Local developer overrides (WOW_DIR, WOW_ADDONS_DIR, etc.)
+/local.mk

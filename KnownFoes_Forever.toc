@@ -17,6 +17,7 @@
 ## Category-frFR: JcJ
 ## Category-ptBR: JxJ
 ## Version: 0.1.0
+## X-Curse-Project-ID: 1853915
 ## SavedVariables: KnownFoesDB
 ## SavedVariablesPerCharacter: KnownFoesCharDB
 ## IconTexture: Interface\Icons\INV_Misc_Spyglass_03

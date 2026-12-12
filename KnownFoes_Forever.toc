@@ -16,7 +16,7 @@
 ## Category-esMX: JcJ
 ## Category-frFR: JcJ
 ## Category-ptBR: JxJ
-## Version: 0.1.0
+## Version: 0.2.0
 ## X-Curse-Project-ID: 1853915
 ## SavedVariables: KnownFoesDB
 ## SavedVariablesPerCharacter: KnownFoesCharDB

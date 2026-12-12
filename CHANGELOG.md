@@ -4,6 +4,21 @@ All notable changes to Known Foes are recorded here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
+### Added
+
+- Records your open-world killing blows on Known Enemies silently, with no alert, sound or chat message. Kills of other players, kills by group members and kills in instances are not recorded.
+- History list now has separate Deaths and Kills columns, and the encounter detail shows each entry's outcome in words (`Death` or `Kill`), with streaks counted on deaths only.
+- Summary overview card, lone Recognition Alerts, unit tooltips and `/knownfoes stats` now show your kills alongside your deaths.
+- Known Foes saved data migrates automatically from schema v2 to v3, keeping all existing encounters, mutes and notes.
+
+### Changed
+
+- History list sorts by `Deaths` instead of combined encounter count, while `Last encounter` reflects the newest death or kill.
+- Nemesis, top killers, recent deaths, deadliest zones, streaks and minimap tooltip activity stay death-only.
+- Updated all 11 shipped locales (`enUS`/`enGB`, `esES`, `esMX`, `deDE`, `frFR`, `itIT`, `ptBR`, `ruRU`, `koKR`, `zhCN`, `zhTW`) for the new kill labels and strings.
+
 ## [0.1.0]
 
 First release, for World of Warcraft: Forever.

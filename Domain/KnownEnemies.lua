@@ -51,7 +51,7 @@ local _, ns = ...
 ---@field last number Time of the newest death.
 ---@field encounters KnownFoesEncounter[] The deaths, oldest first.
 
----@alias KnownFoesKnownEnemySort "last"|"deaths"|"count"|"name"
+---@alias KnownFoesKnownEnemySort "last"|"deaths"|"name"
 
 ns.Domain.KnownEnemies = {}
 
@@ -161,17 +161,10 @@ local comparators = {
     end
     return byName(a, b)
   end,
-  count = function(a, b)
-    if a.count ~= b.count then
-      return a.count > b.count
-    end
-    return byName(a, b)
-  end,
   name = byName,
 }
 
----Sorts in place: `"last"` newest first, `"deaths"` and `"count"` highest
----first, `"name"` A
+---Sorts in place: `"last"` newest first, `"deaths"` highest first, `"name"` A
 ---to Z ignoring case. Ties fall back to name, then identifier, so the order
 ---never depends on the input order.
 ---@param list KnownFoesKnownEnemy[]

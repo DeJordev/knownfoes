@@ -54,11 +54,40 @@ describe("The Known Enemy line in the unit tooltip", function()
     assert.same({ "Known Foes: killed you ×3, last just now" }, client:hoverUnit(vexa))
   end)
 
+  it("adds the Character's kills of a Known Enemy, and the time of the newest Encounter of either kind", function()
+    client:advance(60)
+    client:kill(vexa)
+    client:advance(120)
+
+    assert.same({ "Known Foes: killed you ×2, you killed ×1, last 2 min ago" }, client:hoverUnit(vexa))
+  end)
+
+  it("names only the kills of a Known Enemy whose deaths fell out of the history", function()
+    client:kill(vexa)
+    local saved = client:global("KnownFoesDB")
+    for i = #saved.encounters, 1, -1 do
+      if saved.encounters[i].outcome == "death" then
+        table.remove(saved.encounters, i)
+      end
+    end
+    client:reload()
+
+    assert.same({ "Known Foes: you killed ×1, last just now" }, client:hoverUnit(vexa))
+  end)
+
   it("speaks the client's language", function()
     client = simulator.start({ locale = "esES" })
     client:die({ recap = vexa })
     client:advance(300)
 
     assert.same({ "Known Foes: te ha matado ×1, la última hace 5 min" }, client:hoverUnit(vexa))
+  end)
+
+  it("speaks the client's language with kills", function()
+    client = simulator.start({ locale = "esES" })
+    client:die({ recap = vexa })
+    client:kill(vexa)
+
+    assert.same({ "Known Foes: te ha matado ×1, le has matado ×1, la última ahora mismo" }, client:hoverUnit(vexa))
   end)
 end)

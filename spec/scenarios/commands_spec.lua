@@ -54,9 +54,35 @@ describe("Typing a slash command", function()
       client:slash("/knownfoes stats")
 
       assert.same({
-        "Known Foes: deaths 3, Known Enemies 2.",
-        "Known Foes: Nemesis Vexa Thorn, Encounters 2.",
+        "Known Foes: deaths 3, kills 0, Known Enemies 2.",
+        "Known Foes: Nemesis Vexa Thorn, deaths 2.",
       }, client.printed)
+    end)
+
+    it("counts the Character's kills, and only deaths on the Nemesis line", function()
+      client:kill(vexa)
+      client:advance(5)
+      client:kill(morg)
+      client:slash("/knownfoes stats")
+
+      assert.same({
+        "Known Foes: deaths 3, kills 2, Known Enemies 2.",
+        "Known Foes: Nemesis Vexa Thorn, deaths 2.",
+      }, client.printed)
+    end)
+
+    it("prints kills and omits the Nemesis when only kills remain in the history", function()
+      client:kill(vexa)
+      local saved = client:global("KnownFoesDB")
+      for i = #saved.encounters, 1, -1 do
+        if saved.encounters[i].outcome == "death" then
+          table.remove(saved.encounters, i)
+        end
+      end
+      client:reload()
+      client:slash("/knownfoes stats")
+
+      assert.same({ "Known Foes: deaths 0, kills 1, Known Enemies 1." }, client.printed)
     end)
 
     it("says so with no history", function()
@@ -164,8 +190,8 @@ describe("Typing a slash command", function()
     client:slash("/knownfoes mute vexa")
 
     assert.same({
-      "Known Foes: muertes 1, enemigos conocidos 1.",
-      "Known Foes: Némesis Vexa Thorn, encuentros 1.",
+      "Known Foes: muertes 1, bajas 0, enemigos conocidos 1.",
+      "Known Foes: Némesis Vexa Thorn, muertes 1.",
       "Known Foes: silenciado Vexa Thorn.",
     }, client.printed)
   end)

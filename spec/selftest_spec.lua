@@ -33,6 +33,7 @@ local SURFACES = {
   "alert, Nemesis",
   "alert, group",
   "alert, group, Nemesis",
+  "alert, kills",
   "alert, sample",
   "alert, unlocked",
   "picker",

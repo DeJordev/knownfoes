@@ -63,18 +63,18 @@ local function setMuted(db, muted, text)
   end
 end
 
----Prints the deaths, the Known Enemies and the Nemesis.
+---Prints the deaths, the kills, the Known Enemies and the Nemesis's deaths.
 ---@param db KnownFoesDB
 local function stats(db)
   local summary = KnownEnemies.Summary(db.encounters, 0)
-  if summary.deaths == 0 then
+  if summary.deaths == 0 and summary.kills == 0 then
     print(ns.L.CMD_STATS_EMPTY)
     return
   end
-  print(ns.L.CMD_STATS:format(summary.deaths, summary.knownEnemies))
+  print(ns.L.CMD_STATS:format(summary.deaths, summary.kills, summary.knownEnemies))
   local nemesis = summary.nemesis
   if nemesis then
-    print(ns.L.CMD_STATS_NEMESIS:format(KnownEnemies.FullName(nemesis), nemesis.count))
+    print(ns.L.CMD_STATS_NEMESIS:format(KnownEnemies.FullName(nemesis), nemesis.deaths))
   end
 end
 

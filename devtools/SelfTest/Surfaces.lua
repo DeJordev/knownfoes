@@ -16,14 +16,25 @@ local NEMESIS_INDEX = 2
 -- Invented players, with names and places about as long as real ones get.
 -- `unseen` was never in sight, so their class is unknown. `gap` is the seconds
 -- between their deaths, `APART` by default; a short one makes a streak, which
--- the history's detail then shows. The newest one's detail is the one the
+-- the history's detail then shows. `kills` are killing blows the Character
+-- lands on them after their deaths. The newest one's detail is the one the
 -- self-test opens.
 local ENEMIES = {
   { name = "Testfoe", surname = "Selftest", class = "MAGE", race = "Orc", level = 20, deaths = 3 },
   { name = "Grimtusk", surname = "Bloodaxe", class = "WARRIOR", race = "Tauren", level = 60, deaths = 7 },
-  { name = "Shadowthorn", surname = "Nightwhisper", class = "DRUID", race = "NightElf", level = 22, deaths = 1 },
-  { name = "Unseen", surname = "Stranger", level = 20, deaths = 3, gap = 120, unseen = true },
+  {
+    name = "Shadowthorn",
+    surname = "Nightwhisper",
+    class = "DRUID",
+    race = "NightElf",
+    level = 22,
+    deaths = 1,
+    kills = 2,
+  },
+  { name = "Unseen", surname = "Stranger", level = 20, deaths = 3, gap = 120, unseen = true, kills = 1 },
 }
+-- One of `ENEMIES` with more kills than deaths, never muted: an alert shows them.
+local KILLS_INDEX = 3
 
 ---The canvas of the settings category registered last: the copy's, once it has
 ---logged in.
@@ -219,6 +230,16 @@ local function seed(copy)
       }
       script.Fire("PLAYER_DEAD")
     end
+    for _ = 1, enemy.kills or 0 do
+      script.now = script.now + (enemy.gap or APART)
+      script.kill = {
+        playerGUID = "Player-0-5E1F0000",
+        zone = "Eastern Plaguelands",
+        subzone = "Light's Hope Chapel",
+        character = { name = "Tester", surname = "Selftest", level = 20 },
+      }
+      script.Fire("PARTY_KILL", "Player-0-5E1F0000", sighting(index, enemy).id)
+    end
   end
   script.units.nameplate1 = nil
 end
@@ -262,8 +283,9 @@ host.Surfaces = {
     end,
   },
   {
+    -- The newest Known Enemy has kills, so their rows say so.
     name = "history detail",
-    expect = "BACK",
+    expect = "OUTCOME_KILL",
     open = function(copy)
       click(copy, "a Known Enemy", function(button)
         return button.knownEnemy ~= nil
@@ -359,6 +381,15 @@ host.Surfaces = {
       claim(copy, function()
         seeTogether(copy, { 1, NEMESIS_INDEX, 3, 4 })
       end)
+    end,
+  },
+  {
+    -- The longer details line, with deaths and kills.
+    name = "alert, kills",
+    expect = "ALERT_TITLE",
+    open = function(copy)
+      host.CloseCopy(copy)
+      host.ShowAlert(copy, KILLS_INDEX)
     end,
   },
   {

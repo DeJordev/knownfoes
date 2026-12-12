@@ -31,17 +31,20 @@ local SUMMARY_LIMIT, SUMMARY_HEIGHT = 3, 108
 -- Column layouts: left edge and width, relative to each pane's list. The class
 -- icon sits left of the name.
 local COLUMNS = {
-  name = { x = 32, width = 250 },
-  class = { x = 290, width = 170 },
-  count = { x = 470, width = 90 },
+  name = { x = 32, width = 200 },
+  class = { x = 240, width = 170 },
+  deaths = { x = 416, width = 76 },
+  kills = { x = 498, width = 66 },
   last = { x = 570, width = 150 },
 }
 -- Place and Character get the most room: zone names and full names are long,
 -- and a cut Character would lose its level. A cut cell shows in full in the
--- row's tooltip. The streak column holds only a short "×4".
+-- row's tooltip. The streak column holds only a short "×4". The outcome is
+-- said in words, never by colour alone.
 local ENCOUNTER_COLUMNS = {
   time = { x = 10, width = 100 },
-  place = { x = 116, width = 228 },
+  outcome = { x = 116, width = 70 },
+  place = { x = 190, width = 154 },
   streak = { x = 348, width = 48 },
   character = { x = 400, width = 164 },
   gap = { x = 568, width = 54 },
@@ -187,7 +190,7 @@ local function addSummary(pane, inset)
 
   return block,
     function(summary)
-      overview[1]:SetText(L.SUMMARY_DEATHS:format(summary.deaths))
+      overview[1]:SetText(L.SUMMARY_TOTALS:format(summary.deaths, summary.kills))
       overview[2]:SetText(L.SUMMARY_KNOWN_ENEMIES:format(summary.knownEnemies))
       overview[3]:SetText(summary.nemesis and L.SUMMARY_NEMESIS:format(FullName(summary.nemesis)) or "")
       if summary.nemesis then
@@ -198,7 +201,7 @@ local function addSummary(pane, inset)
       for i = 1, SUMMARY_LIMIT do
         local knownEnemy, encounter, zone = summary.top[i], summary.recent[i], summary.zones[i]
         zones[i]:SetText(zone and L.SUMMARY_ZONE_LINE:format(zone.zone, zone.count) or "")
-        top[i]:SetText(knownEnemy and L.SUMMARY_TOP_LINE:format(FullName(knownEnemy), knownEnemy.count) or "")
+        top[i]:SetText(knownEnemy and L.SUMMARY_TOP_LINE:format(FullName(knownEnemy), knownEnemy.deaths) or "")
         if knownEnemy then
           top[i]:SetTextColor(ClassColor(knownEnemy.class))
         else
@@ -224,7 +227,8 @@ local database
 ---@field ClassIcon Texture
 ---@field Name FontString
 ---@field Class FontString
----@field Count FontString
+---@field Deaths FontString
+---@field Kills FontString
 ---@field Last FontString
 ---@field knownEnemy KnownFoesKnownEnemy
 
@@ -259,7 +263,8 @@ local function initRow(row, knownEnemy, onSelect)
     row.ClassIcon:SetPoint("LEFT", 10, 0)
     row.Name = addCell(row, COLUMNS.name, "name")
     row.Class = addCell(row, COLUMNS.class, "data")
-    row.Count = addCell(row, COLUMNS.count, "data", "RIGHT")
+    row.Deaths = addCell(row, COLUMNS.deaths, "data", "RIGHT")
+    row.Kills = addCell(row, COLUMNS.kills, "data", "RIGHT")
     row.Last = addCell(row, COLUMNS.last, "data", "RIGHT")
     row:SetScript("OnClick", function(self)
       onSelect(self.knownEnemy)
@@ -270,12 +275,14 @@ local function initRow(row, knownEnemy, onSelect)
   row.Name:SetText(FullName(knownEnemy))
   row.Name:SetTextColor(ClassColor(knownEnemy.class))
   row.Class:SetText(ns.UI.SetClass(row.ClassIcon, knownEnemy.class))
-  row.Count:SetText(tostring(knownEnemy.count))
+  row.Deaths:SetText(tostring(knownEnemy.deaths))
+  row.Kills:SetText(tostring(knownEnemy.kills))
   row.Last:SetText(formatDate(knownEnemy.lastTime))
 end
 
 ---@class KnownFoesEncounterRow: Frame
 ---@field Time FontString
+---@field Outcome FontString
 ---@field Place FontString
 ---@field Streak FontString
 ---@field Character FontString
@@ -315,6 +322,7 @@ end
 local function initEncounterRow(row, encounter, streakOf)
   if not row.Time then
     row.Time = addCell(row, ENCOUNTER_COLUMNS.time, "data")
+    row.Outcome = addCell(row, ENCOUNTER_COLUMNS.outcome, "data")
     row.Place = addCell(row, ENCOUNTER_COLUMNS.place, "data")
     row.Streak = addCell(row, ENCOUNTER_COLUMNS.streak, "data")
     row.Character = addCell(row, ENCOUNTER_COLUMNS.character, "data")
@@ -325,6 +333,7 @@ local function initEncounterRow(row, encounter, streakOf)
     row:SetScript("OnEnter", showEncounterTooltip)
   end
   row.Time:SetText(formatDate(encounter.time))
+  row.Outcome:SetText(encounter.outcome == "kill" and L.OUTCOME_KILL or L.OUTCOME_DEATH)
   row.Place:SetText(formatPlace(encounter))
   local streak = streakOf[encounter]
   row.Streak:SetText(streak and ("×" .. streak.count) or "")
@@ -415,7 +424,7 @@ local function create(db)
     listPane:Show()
   end
 
-  -- Column headers. Name, count and last time are also the sort buttons.
+  -- Column headers. Name, deaths and last time are also the sort buttons.
   ---@param by KnownFoesKnownEnemySort
   ---@param column KnownFoesColumn
   ---@param justify "LEFT"|"RIGHT"
@@ -429,9 +438,10 @@ local function create(db)
     sortButtons[by] = button
   end
   addSortButton("name", COLUMNS.name, "LEFT", L.COLUMN_NAME)
-  addSortButton("count", COLUMNS.count, "RIGHT", L.COLUMN_COUNT)
+  addSortButton("deaths", COLUMNS.deaths, "RIGHT", L.COLUMN_DEATHS)
   addSortButton("last", COLUMNS.last, "RIGHT", L.COLUMN_LAST)
   addHeader(listPane, list, COLUMNS.class, L.COLUMN_CLASS)
+  addHeader(listPane, list, COLUMNS.kills, L.COLUMN_KILLS, "RIGHT")
 
   -- Detail pane: Back and the Known Enemy in the header, the
   -- Encounters in the inset, the actions and the delete question in the footer.
@@ -535,6 +545,7 @@ local function create(db)
     initEncounterRow(row --[[@as KnownFoesEncounterRow]], encounter, streakOf)
   end, "Frame")
   addHeader(detailPane, encounterList, ENCOUNTER_COLUMNS.time, L.COLUMN_DATE)
+  addHeader(detailPane, encounterList, ENCOUNTER_COLUMNS.outcome, L.COLUMN_OUTCOME)
   addHeader(detailPane, encounterList, ENCOUNTER_COLUMNS.place, L.COLUMN_PLACE)
   addHeader(detailPane, encounterList, ENCOUNTER_COLUMNS.streak, L.COLUMN_STREAK)
   addHeader(detailPane, encounterList, ENCOUNTER_COLUMNS.character, L.COLUMN_CHARACTER)

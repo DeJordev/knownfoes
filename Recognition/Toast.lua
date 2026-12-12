@@ -29,7 +29,7 @@ local function chosenSound()
 end
 
 -- The invented Known Enemy of the sample alert.
-local SAMPLE_CLASS, SAMPLE_ENCOUNTERS, SAMPLE_SINCE = "MAGE", 3, 120
+local SAMPLE_CLASS, SAMPLE_DEATHS, SAMPLE_SINCE = "MAGE", 3, 120
 
 -- The tooltip layouts it is drawn with, preferred first.
 local LAYOUTS = { "TooltipDefaultDarkLayout", "TooltipDefaultLayout" }
@@ -243,7 +243,12 @@ function ns.Recognition.Toast.Show(group, nemesisId)
   frame.Name:SetTextColor(ns.UI.ClassColor(class))
   if #shown == 1 and more == 0 then
     frame.Title:SetText(isNemesis and L.ALERT_TITLE_NEMESIS or L.ALERT_TITLE)
-    frame.Details:SetText(L.ALERT_DETAILS:format(className, knownEnemy.count, ns.UI.AgoText(alert.since)))
+    local ago = ns.UI.AgoText(alert.since)
+    if knownEnemy.kills > 0 then
+      frame.Details:SetText(L.ALERT_DETAILS_KILLS:format(className, knownEnemy.deaths, knownEnemy.kills, ago))
+    else
+      frame.Details:SetText(L.ALERT_DETAILS:format(className, knownEnemy.deaths, ago))
+    end
   else
     frame.Title:SetText(isNemesis and L.ALERT_TITLE_GROUP_NEMESIS or L.ALERT_TITLE_GROUP)
     local names = {}
@@ -285,10 +290,10 @@ function ns.Recognition.Toast.ShowSample()
   if ns.Platform.InCombat() then
     return
   end
-  -- Show reads only the name and the count of a Known Enemy.
+  -- Show reads only the name, the deaths and the kills of a Known Enemy.
   ---@type KnownFoesKnownEnemy
   ---@diagnostic disable-next-line: missing-fields
-  local knownEnemy = { id = "sample", name = ns.L.ALERT_SAMPLE_NAME, count = SAMPLE_ENCOUNTERS }
+  local knownEnemy = { id = "sample", name = ns.L.ALERT_SAMPLE_NAME, deaths = SAMPLE_DEATHS, kills = 0 }
   local alert = { knownEnemy = knownEnemy, class = SAMPLE_CLASS, since = SAMPLE_SINCE }
   ns.Recognition.Toast.Show({ alerts = { alert }, at = 0, extended = false })
 end

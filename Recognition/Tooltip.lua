@@ -1,5 +1,6 @@
 -- Adds one line to the client's tooltip for a unit that is a Known Enemy:
--- how many times they killed the Character and when last. Only the user's own
+-- how many times they killed the Character, how many times the Character
+-- killed them, and when the last Encounter was. Only the user's own
 -- records are shown. It reads the unit's identifier only when it is not secret,
 -- and does nothing in an instance or for a Muted Known Enemy.
 
@@ -36,9 +37,16 @@ function ns.Recognition.Tooltip.Start(db, prefs)
     end
     local knownEnemy = byId[id]
     if knownEnemy and not Store.IsMuted(db, id) then
-      tooltip:AddLine(
-        ns.L.TOOLTIP_UNIT_LINE:format(knownEnemy.count, ns.UI.AgoText(Platform.Now() - knownEnemy.lastTime))
-      )
+      local ago = ns.UI.AgoText(Platform.Now() - knownEnemy.lastTime)
+      local line
+      if knownEnemy.kills == 0 then
+        line = ns.L.TOOLTIP_UNIT_LINE:format(knownEnemy.deaths, ago)
+      elseif knownEnemy.deaths == 0 then
+        line = ns.L.TOOLTIP_UNIT_LINE_KILLS_ONLY:format(knownEnemy.kills, ago)
+      else
+        line = ns.L.TOOLTIP_UNIT_LINE_KILLS:format(knownEnemy.deaths, knownEnemy.kills, ago)
+      end
+      tooltip:AddLine(line)
       -- The client sized the tooltip before this callback; size it again to fit the line.
       tooltip:Show()
     end

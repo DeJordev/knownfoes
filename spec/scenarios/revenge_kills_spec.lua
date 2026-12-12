@@ -154,3 +154,138 @@ describe("Revenge kills", function()
     assert.same({ "kill", enemy.guid }, { encounters[#encounters].outcome, encounters[#encounters].enemy.id })
   end)
 end)
+
+describe("Seeing revenge kills", function()
+  local client, vexa, morg
+
+  before_each(function()
+    client = simulator.start()
+    vexa = simulator.enemy({ name = "Vexa", surname = "Thorn", class = "ROGUE" })
+    morg = simulator.enemy({ name = "Morg", surname = "Stone" })
+    -- Vexa: two deaths and two kills. Morg: three deaths, the newest Encounter.
+    for _, killer in ipairs({ vexa, vexa, morg, morg }) do
+      client:advance(60)
+      client:die({ recap = killer })
+    end
+    client:advance(60)
+    client:kill(vexa)
+    client:advance(60)
+    client:kill(vexa)
+    client:advance(60)
+    client:die({ recap = morg })
+  end)
+
+  ---@return string[] names The listed Known Enemies, top first.
+  local function listed()
+    local names = {}
+    for i, row in ipairs(client:rows()) do
+      names[i] = row[1]
+    end
+    return names
+  end
+
+  ---@param texts string[]
+  ---@param text string
+  local function contains(texts, text)
+    for _, each in ipairs(texts) do
+      if each == text then
+        return true
+      end
+    end
+    return false
+  end
+
+  it("lists the deaths and the kills of each Known Enemy in their own columns", function()
+    client:slash("/knownfoes")
+
+    -- The class is unknown: neither enemy was seen before the deaths.
+    assert.same({
+      { "Morg Stone", "Unknown", "3", "0", "01/15/27 08:07" },
+      { "Vexa Thorn", "Unknown", "2", "2", "01/15/27 08:06" },
+    }, client:rows())
+  end)
+
+  it("sorts by deaths, not by deaths and kills together", function()
+    client:advance(60)
+    client:kill(vexa)
+    client:slash("/knownfoes")
+    assert.same({ "Vexa Thorn", "Morg Stone" }, listed())
+
+    client:click("Deaths")
+
+    assert.same({ "Morg Stone", "Vexa Thorn" }, listed())
+  end)
+
+  it("sorts by the newest Encounter of either outcome", function()
+    client:advance(60)
+    client:kill(vexa)
+    client:slash("/knownfoes")
+    client:click("Name")
+    client:click("Last encounter")
+
+    assert.same({ "Vexa Thorn", "Morg Stone" }, listed())
+  end)
+
+  it("shows both totals in the Summary, and only deaths in who killed you most", function()
+    client:slash("/knownfoes")
+
+    assert.is_true(client:shows("Deaths: 5 · Kills: 2"))
+    assert.is_true(client:shows("Morg Stone · 3"))
+    assert.is_true(client:shows("Vexa Thorn · 2"))
+  end)
+
+  it("says the outcome of each Encounter in words, with no streak on a kill", function()
+    for _ = 1, 3 do
+      client:advance(60)
+      client:die({ recap = vexa })
+    end
+    client:slash("/knownfoes")
+    client:click("Vexa Thorn")
+
+    local rows = client:rows()
+    assert.equal(7, #rows)
+    assert.same({ "01/15/27 08:10", "Death" }, { rows[1][1], rows[1][2] })
+    assert.is_true(contains(rows[1], "×3"))
+    assert.same({ "01/15/27 08:06", "Kill" }, { rows[4][1], rows[4][2] })
+    assert.is_false(contains(rows[4], "×3"))
+  end)
+
+  it("counts every Encounter, kills included, when asking to delete a Known Enemy", function()
+    client:slash("/knownfoes")
+    client:click("Vexa Thorn")
+    client:click("Delete")
+
+    assert.is_true(client:shows("Delete Vexa Thorn and all their Encounters (4)?"))
+  end)
+
+  it("alerts with the deaths alone while the Character has no kill of the Known Enemy", function()
+    client:advance(600)
+    client:see(morg)
+
+    assert.is_true(client:shows(" · Deaths: 3 · Last: 10 min ago"))
+  end)
+
+  it("alerts with deaths and kills, even when the kills match the deaths", function()
+    client:advance(600)
+    client:see(vexa)
+
+    assert.is_true(client:shows("Rogue · Deaths: 2, Kills: 2 · 11 min ago"))
+  end)
+
+  it("speaks the client's language", function()
+    client = simulator.start({ locale = "esES" })
+    client:die({ recap = vexa })
+    client:advance(60)
+    client:kill(vexa)
+    client:advance(600)
+    client:see(vexa)
+    assert.is_true(client:shows("Pícaro · Muertes: 1, Bajas: 1 · hace 10 min"))
+
+    client:slash("/knownfoes")
+    assert.is_true(client:shows("Muertes: 1 · Bajas: 1"))
+    local row = client:rows()[1]
+    assert.same({ "Vexa Thorn", "Pícaro", "1", "1" }, { row[1], row[2], row[3], row[4] })
+    client:click("Vexa Thorn")
+    assert.same({ "Baja", "Muerte" }, { client:rows()[1][2], client:rows()[2][2] })
+  end)
+end)

@@ -23,13 +23,14 @@ ns.locales.enUS = {
   SEARCH = "Search",
   SUMMARY_TITLE = "Summary",
   SUMMARY_SUBTITLE = "Account totals",
-  SUMMARY_DEATHS = "Deaths: %d",
+  -- Number of deaths, number of kills, across the account.
+  SUMMARY_TOTALS = "Deaths: %d · Kills: %d",
   SUMMARY_KNOWN_ENEMIES = "Known Enemies: %d",
   -- Known Enemy's name.
   SUMMARY_NEMESIS = "Nemesis: %s",
   SUMMARY_TOP = "Most Encounters",
   SUMMARY_TOP_SUBTITLE = "Who killed you most",
-  -- Known Enemy's name, number of Encounters.
+  -- Known Enemy's name, number of deaths.
   SUMMARY_TOP_LINE = "%s · %d",
   SUMMARY_RECENT = "Recent deaths",
   SUMMARY_RECENT_SUBTITLE = "Latest PvP deaths",
@@ -41,7 +42,8 @@ ns.locales.enUS = {
   SUMMARY_ZONE_LINE = "%s · %d",
   COLUMN_NAME = "Name",
   COLUMN_CLASS = "Class",
-  COLUMN_COUNT = "Encounters",
+  COLUMN_DEATHS = "Deaths",
+  COLUMN_KILLS = "Kills",
   COLUMN_LAST = "Last encounter",
   UNKNOWN_CLASS = "Unknown",
   ALERT_TITLE = "Known Enemy",
@@ -52,8 +54,11 @@ ns.locales.enUS = {
   ALERT_GROUP_DETAILS = "With %s",
   -- The names of the Known Enemies shown, how many others there are.
   ALERT_GROUP_MORE = "%s and %d more",
-  -- Class name, Encounter count, time since the last Encounter (one of the AGO_ strings).
-  ALERT_DETAILS = "%s · Encounters: %d · Last: %s",
+  -- Class name, number of deaths, time since the last Encounter (one of the AGO_ strings).
+  ALERT_DETAILS = "%s · Deaths: %d · Last: %s",
+  -- Class name, number of deaths, number of kills, time since the last Encounter
+  -- (one of the AGO_ strings). Shorter than ALERT_DETAILS so it fits the alert.
+  ALERT_DETAILS_KILLS = "%s · Deaths: %d, Kills: %d · %s",
   AGO_NOW = "just now",
   AGO_MINUTES = "%d min ago",
   AGO_HOURS = "%d h ago",
@@ -71,6 +76,10 @@ ns.locales.enUS = {
   DELETE_CONFIRM_BUTTON = "Delete",
   CANCEL = "Cancel",
   COLUMN_DATE = "Date",
+  -- What happened in an Encounter: the Character died, or killed the enemy.
+  COLUMN_OUTCOME = "Outcome",
+  OUTCOME_DEATH = "Death",
+  OUTCOME_KILL = "Kill",
   COLUMN_PLACE = "Place",
   COLUMN_STREAK = "Streak",
   COLUMN_CHARACTER = "Character",
@@ -132,10 +141,10 @@ ns.locales.enUS = {
   CMD_MUTED = "Known Foes: muted %s.",
   CMD_UNMUTED = "Known Foes: unmuted %s.",
   CMD_STATS_EMPTY = "Known Foes: no deaths recorded.",
-  -- Arguments: number of deaths, number of Known Enemies.
-  CMD_STATS = "Known Foes: deaths %d, Known Enemies %d.",
-  -- Arguments: the Nemesis's name, its number of Encounters.
-  CMD_STATS_NEMESIS = "Known Foes: Nemesis %s, Encounters %d.",
+  -- Arguments: number of deaths, number of kills, number of Known Enemies.
+  CMD_STATS = "Known Foes: deaths %d, kills %d, Known Enemies %d.",
+  -- Arguments: the Nemesis's name, its number of deaths.
+  CMD_STATS_NEMESIS = "Known Foes: Nemesis %s, deaths %d.",
   ALERT_SAMPLE_NAME = "Sample Enemy",
   ALERT_PREVIEW_NAME = "Drag to move the alert",
   ALERT_PREVIEW_DETAILS = "Right-click or click Lock when done.",
@@ -147,6 +156,10 @@ ns.locales.enUS = {
   TOOLTIP_DEATHS_TODAY = "Deaths today: %d",
   -- Number of deaths to this Known Enemy, time since the last one (one of the AGO_ strings).
   TOOLTIP_UNIT_LINE = "Known Foes: killed you ×%d, last %s",
+  -- Number of deaths, number of kills, time since the newest Encounter (one of the AGO_ strings).
+  TOOLTIP_UNIT_LINE_KILLS = "Known Foes: killed you ×%d, you killed ×%d, last %s",
+  -- Number of kills, time since the newest Encounter (one of the AGO_ strings).
+  TOOLTIP_UNIT_LINE_KILLS_ONLY = "Known Foes: you killed ×%d, last %s",
   TOOLTIP_LEFT_CLICK = "Left-click: open or close the history",
   TOOLTIP_RIGHT_CLICK = "Right-click: open the settings",
 }

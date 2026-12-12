@@ -21,7 +21,7 @@ describe("Reading the Summary", function()
   it("tops the history window with the deaths, the Nemesis and the most Encounters", function()
     client:slash("/knownfoes")
 
-    assert.is_true(client:shows("Deaths: 3"))
+    assert.is_true(client:shows("Deaths: 3 · Kills: 0"))
     assert.is_true(client:shows("Known Enemies: 2"))
     assert.is_true(client:shows("Nemesis: Vexa Thorn"))
     assert.is_true(client:shows("Vexa Thorn · 2"))

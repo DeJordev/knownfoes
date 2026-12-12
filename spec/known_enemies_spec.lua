@@ -147,9 +147,9 @@ describe("Domain.KnownEnemies.Sort", function()
     assert.are.same({ "Player-1-B", "Player-1-C", "Player-1-A" }, ids(KnownEnemies.Sort(list(), "last")))
   end)
 
-  it("sorts by Encounter count, highest first", function()
+  it("sorts by deaths, highest first", function()
     local KnownEnemies = loadKnownEnemies()
-    assert.are.same({ "Player-1-C", "Player-1-A", "Player-1-B" }, ids(KnownEnemies.Sort(list(), "count")))
+    assert.are.same({ "Player-1-C", "Player-1-A", "Player-1-B" }, ids(KnownEnemies.Sort(list(), "deaths")))
   end)
 
   it("sorts by name, A to Z, ignoring case", function()
@@ -164,7 +164,7 @@ describe("Domain.KnownEnemies.Sort", function()
       encounter("Player-1-Y", 100, { name = "Yan" }),
       encounter("Player-1-X", 100, { name = "Xia" }),
     })
-    assert.are.same({ "Player-1-X", "Player-1-Y", "Player-1-Z" }, ids(KnownEnemies.Sort(tied, "count")))
+    assert.are.same({ "Player-1-X", "Player-1-Y", "Player-1-Z" }, ids(KnownEnemies.Sort(tied, "deaths")))
     assert.are.same({ "Player-1-X", "Player-1-Y", "Player-1-Z" }, ids(KnownEnemies.Sort(tied, "last")))
   end)
 

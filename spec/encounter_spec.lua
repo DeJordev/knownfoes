@@ -323,21 +323,175 @@ describe("Domain.Encounter.FromAttribution", function()
   end)
 end)
 
-describe("Domain.Encounter.IsSameDeath", function()
+describe("Domain.Encounter.IsSameEncounter", function()
   it("matches the same killer at the same time", function()
     local Encounter = loadDomain().Encounter
     local a = Encounter.FromDeath(playerDeath(), isSecret, {})
     local b = Encounter.FromDeath(playerDeath(), isSecret, {})
-    assert.is_true(Encounter.IsSameDeath(a, b))
+    assert.is_true(Encounter.IsSameEncounter(a, b))
   end)
 
   it("tells apart two deaths to the same killer", function()
     local Encounter = loadDomain().Encounter
     local a = Encounter.FromDeath(playerDeath(), isSecret, {})
     local later = playerDeath()
-    later.events[1].timestamp = later.events[1].timestamp + 30
+    later.events[1].timestamp = later.events[1].timestamp + 1
     local b = Encounter.FromDeath(later, isSecret, {})
-    assert.is_false(Encounter.IsSameDeath(a, b))
+    assert.is_false(Encounter.IsSameEncounter(a, b))
+  end)
+
+  it("matches kills of the same Known Enemy at most two seconds apart", function()
+    local IsSameEncounter = loadDomain().Encounter.IsSameEncounter
+    local function kill(time)
+      return { outcome = "kill", time = time, enemy = { id = KILLER_GUID } }
+    end
+    assert.is_true(IsSameEncounter(kill(100), kill(102)))
+    assert.is_true(IsSameEncounter(kill(102), kill(100)))
+    assert.is_false(IsSameEncounter(kill(100), kill(103)))
+  end)
+
+  it("tells a kill apart from a death at the same time", function()
+    local IsSameEncounter = loadDomain().Encounter.IsSameEncounter
+    local death = { outcome = "death", time = 100, enemy = { id = KILLER_GUID } }
+    local kill = { outcome = "kill", time = 100, enemy = { id = KILLER_GUID } }
+    assert.is_false(IsSameEncounter(death, kill))
+  end)
+end)
+
+describe("Domain.Encounter.FromKill", function()
+  local KILL_TIME = 1795888300
+
+  ---A killing blow by the Character, shaped like the input Recording builds.
+  local function ownKill()
+    return {
+      attackerGUID = PLAYER_GUID,
+      targetGUID = KILLER_GUID,
+      time = KILL_TIME,
+      playerGUID = PLAYER_GUID,
+      zone = "Stranglethorn Vale",
+      subzone = "",
+      character = { name = "Ownname", surname = "Ownsurname", level = 41 },
+    }
+  end
+
+  ---The Known Enemy's newest stored Encounter.
+  local function stored()
+    return {
+      outcome = "death",
+      time = 1795888175.88,
+      character = { name = "Ownname", level = 40 },
+      enemy = {
+        id = KILLER_GUID,
+        idKind = "guid",
+        name = "Killername",
+        surname = "Killersurname",
+        class = "ROGUE",
+        race = "Orc",
+        level = 42,
+      },
+      provenance = { ["enemy.class"] = "observed", ["enemy.race"] = "observed" },
+    }
+  end
+
+  it("takes the enemy's facts from a recent sighting, marked observed", function()
+    local seen =
+      { id = KILLER_GUID, name = "Killername", surname = "Newsurname", class = "ROGUE", race = "Orc", level = 43 }
+    local encounter = assert(loadDomain().Encounter.FromKill(ownKill(), isSecret, { seen }, stored()))
+    assert.are.same({
+      outcome = "kill",
+      time = KILL_TIME,
+      zone = "Stranglethorn Vale",
+      character = { name = "Ownname", surname = "Ownsurname", level = 41 },
+      enemy = {
+        id = KILLER_GUID,
+        idKind = "guid",
+        name = "Killername",
+        surname = "Newsurname",
+        class = "ROGUE",
+        race = "Orc",
+        level = 43,
+      },
+      provenance = {
+        time = "observed",
+        zone = "observed",
+        ["character.name"] = "observed",
+        ["character.surname"] = "observed",
+        ["character.level"] = "observed",
+        ["enemy.id"] = "observed",
+        ["enemy.name"] = "observed",
+        ["enemy.surname"] = "observed",
+        ["enemy.class"] = "observed",
+        ["enemy.race"] = "observed",
+        ["enemy.level"] = "observed",
+      },
+    }, encounter)
+  end)
+
+  it("falls back to the stored Encounter without a sighting, leaving the level unknown", function()
+    local encounter = assert(loadDomain().Encounter.FromKill(ownKill(), isSecret, {}, stored()))
+    assert.are.same({
+      id = KILLER_GUID,
+      idKind = "guid",
+      name = "Killername",
+      surname = "Killersurname",
+      class = "ROGUE",
+      race = "Orc",
+    }, encounter.enemy)
+    local provenance = encounter.provenance
+    assert.are.same(
+      { "inferred", "inferred", "observed", "observed" },
+      { provenance["enemy.name"], provenance["enemy.surname"], provenance["enemy.class"], provenance["enemy.race"] }
+    )
+    assert.is_nil(provenance["enemy.level"])
+  end)
+
+  it("fills class and race missing from the sighting from the stored Encounter", function()
+    local seen = { id = KILLER_GUID, name = "Killername", level = 43 }
+    local encounter = assert(loadDomain().Encounter.FromKill(ownKill(), isSecret, { seen }, stored()))
+    assert.are.same({ "ROGUE", "Orc", 43 }, { encounter.enemy.class, encounter.enemy.race, encounter.enemy.level })
+    assert.is_nil(encounter.enemy.surname)
+  end)
+
+  it("has the shape the saved history accepts on load", function()
+    local ns = support.load("Domain/Secret.lua", "Domain/Encounter.lua", "Persistence/Schema.lua")
+    local encounter = ns.Domain.Encounter.FromKill(ownKill(), isSecret, {}, stored())
+    assert.is_true(ns.Persistence.Schema.IsEncounter(encounter))
+  end)
+
+  it("records nothing for a killing blow by someone else", function()
+    local kill = ownKill()
+    kill.attackerGUID = "Player-1-0000000C"
+    local encounter, reason = loadDomain().Encounter.FromKill(kill, isSecret, {}, stored())
+    assert.is_nil(encounter)
+    assert.are.equal("not-own-kill", reason)
+  end)
+
+  it("records nothing when the attacker and player identifiers are missing", function()
+    local kill = ownKill()
+    kill.attackerGUID, kill.playerGUID = nil, nil
+    local encounter, reason = loadDomain().Encounter.FromKill(kill, isSecret, {}, stored())
+    assert.is_nil(encounter)
+    assert.are.equal("not-own-kill", reason)
+  end)
+
+  it("records nothing for a victim who is not a Known Enemy", function()
+    local encounter, reason = loadDomain().Encounter.FromKill(ownKill(), isSecret, {}, nil)
+    assert.is_nil(encounter)
+    assert.are.equal("not-known-enemy", reason)
+  end)
+
+  it("records nothing when any value read is secret", function()
+    local Encounter = loadDomain().Encounter
+    for _, field in ipairs({ "attackerGUID", "targetGUID", "playerGUID", "zone", "subzone", "time" }) do
+      local kill = ownKill()
+      kill[field] = SECRET
+      local encounter, reason = Encounter.FromKill(kill, isSecret, {}, stored())
+      assert.is_nil(encounter)
+      assert.are.equal("secret", reason, field)
+    end
+    local kill = ownKill()
+    kill.character.level = SECRET
+    assert.is_nil(Encounter.FromKill(kill, isSecret, {}, stored()))
   end)
 end)
 

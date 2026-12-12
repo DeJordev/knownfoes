@@ -21,37 +21,60 @@ local function encounter(time)
 end
 
 describe("Persistence.Store.Open", function()
-  it("creates schema v2 when there is no saved data", function()
+  it("creates schema v3 when there is no saved data", function()
     local db = assert(loadStore().Open(nil))
-    assert.are.same({ schema = 2, encounters = {} }, db)
+    assert.are.same({ schema = 3, encounters = {} }, db)
   end)
 
-  it("keeps saved data of schema v2 as it is", function()
-    local saved = { schema = 2, encounters = { encounter() } }
+  it("keeps saved data of schema v3 as it is", function()
+    local saved = { schema = 3, encounters = { encounter() } }
     assert.are.equal(saved, loadStore().Open(saved))
-    assert.are.same({ schema = 2, encounters = { encounter() } }, saved)
+    assert.are.same({ schema = 3, encounters = { encounter() } }, saved)
   end)
 
-  it("migrates saved data of schema v1 to v2, keeping every Encounter and mute", function()
+  it("migrates saved data of schema v1 to v3, keeping every Encounter and mute", function()
     local saved = { schema = 1, encounters = { encounter() }, muted = { ["Player-1-0000000B"] = true } }
     local db = assert(loadStore().Open(saved))
     assert.are.same({
-      schema = 2,
+      schema = 3,
       encounters = { encounter() },
       muted = { ["Player-1-0000000B"] = true },
     }, db)
   end)
 
+  it("migrates saved data of schema v2 to v3, keeping every Encounter, mute and note", function()
+    local saved = {
+      schema = 2,
+      encounters = { encounter() },
+      muted = { ["Player-1-0000000B"] = true },
+      notes = { ["Player-1-0000000B"] = "Camps the flight master" },
+    }
+    local db = assert(loadStore().Open(saved))
+    assert.are.same({
+      schema = 3,
+      encounters = { encounter() },
+      muted = { ["Player-1-0000000B"] = true },
+      notes = { ["Player-1-0000000B"] = "Camps the flight master" },
+    }, db)
+  end)
+
+  it("keeps Death and Kill Encounters alike", function()
+    local kill = encounter(1795888300)
+    kill.outcome = "kill"
+    local db = assert(loadStore().Open({ schema = 3, encounters = { encounter(), kill } }))
+    assert.are.same({ "death", "kill" }, { db.encounters[1].outcome, db.encounters[2].outcome })
+  end)
+
   it("refuses data it does not understand, without changing it", function()
     local Store = loadStore()
-    for _, saved in ipairs({ "text", { schema = 3, encounters = {} }, { encounters = {} } }) do
+    for _, saved in ipairs({ "text", { schema = 4, encounters = {} }, { encounters = {} } }) do
       local db, reason = Store.Open(saved)
       assert.is_nil(db)
       assert.are.equal("unknown-data", reason)
     end
-    local newer = { schema = 3, encounters = {} }
+    local newer = { schema = 4, encounters = {} }
     Store.Open(newer)
-    assert.are.same({ schema = 3, encounters = {} }, newer)
+    assert.are.same({ schema = 4, encounters = {} }, newer)
   end)
 end)
 
@@ -79,6 +102,31 @@ describe("Persistence.Store.Add", function()
     Store.Add(db, encounter(1795888175.88), isSecret)
     assert.is_true(Store.Add(db, encounter(1795888205.88), isSecret))
     assert.are.equal(2, #db.encounters)
+  end)
+
+  it("stores a kill only once when the client reports it twice within two seconds", function()
+    local Store = loadStore()
+    local db = Store.Open(nil)
+    local function kill(time)
+      local result = encounter(time)
+      result.outcome = "kill"
+      return result
+    end
+    assert.is_true(Store.Add(db, kill(1795888300), isSecret))
+    local added, reason = Store.Add(db, kill(1795888302), isSecret)
+    assert.is_false(added)
+    assert.are.equal("duplicate", reason)
+    assert.is_true(Store.Add(db, kill(1795888303), isSecret))
+    assert.are.equal(2, #db.encounters)
+  end)
+
+  it("stores a kill and a death at the same time as two Encounters", function()
+    local Store = loadStore()
+    local db = Store.Open(nil)
+    local kill = encounter()
+    kill.outcome = "kill"
+    Store.Add(db, encounter(), isSecret)
+    assert.is_true(Store.Add(db, kill, isSecret))
   end)
 
   it("refuses an Encounter holding a secret value", function()
@@ -184,7 +232,7 @@ describe("Persistence.Store.Reset", function()
     Store.Add(db, encounter(), isSecret)
     Store.SetMuted(db, "Player-1-0000000B", true)
     assert.are.equal(1, Store.Reset(db))
-    assert.are.same({ schema = 2, encounters = {} }, db)
+    assert.are.same({ schema = 3, encounters = {} }, db)
   end)
 
   it("changes the revision only when something was deleted", function()
@@ -230,7 +278,7 @@ describe("Persistence.Store.Open with malformed data", function()
     local malformed = {
       "text",
       changed(function(e)
-        e.outcome = "kill"
+        e.outcome = "assist"
       end),
       changed(function(e)
         e.time = "yesterday"
@@ -310,9 +358,9 @@ describe("Persistence.Store.Open with malformed data", function()
     local Store = loadStore()
     for _, encounters in ipairs({ false, "text" }) do
       local db = assert(Store.Open({ schema = 2, encounters = encounters }))
-      assert.are.same({ schema = 2, encounters = {} }, db)
+      assert.are.same({ schema = 3, encounters = {} }, db)
     end
-    assert.are.same({ schema = 2, encounters = {} }, Store.Open({ schema = 2 }))
+    assert.are.same({ schema = 3, encounters = {} }, Store.Open({ schema = 3 }))
   end)
 
   it("drops mutes that are not `true` or have no Encounter left", function()

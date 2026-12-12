@@ -8,7 +8,7 @@ local Secret = ns.Domain.Secret
 ---How a stored fact became known.
 ---@alias KnownFoesProvenance "observed"|"inferred"|"user"
 
----The Character that died.
+---The Character that died or landed the killing blow.
 ---@class KnownFoesCharacter
 ---@field name string
 ---@field surname string?
@@ -24,11 +24,12 @@ local Secret = ns.Domain.Secret
 ---@field race string?
 ---@field level integer?
 
----One stored Encounter. Absent fields are unknown. `time` is the
----killing blow's time from the death recap, with a fraction, or the time
----of the death when the user picked the killer.
+---One stored Encounter. Absent fields are unknown. For a death, `time` is
+---the killing blow's time from the death recap, with a fraction, or the time
+---of the death when the user picked the killer; for a kill, the time the
+---client reported it.
 ---@class KnownFoesEncounter
----@field outcome "death"
+---@field outcome "death"|"kill"
 ---@field time number Seconds since the epoch.
 ---@field zone string?
 ---@field subzone string?
@@ -51,6 +52,17 @@ local Secret = ns.Domain.Secret
 ---@field subzone string
 ---@field character KnownFoesCharacter
 ---@field events KnownFoesRecapEvent[] Death recap events, newest first.
+
+---What Recording reads when the client reports a killing blow (`PARTY_KILL`).
+---Values may be secret.
+---@class KnownFoesKill
+---@field attackerGUID string Who landed the killing blow.
+---@field targetGUID string Who died.
+---@field time number Seconds since the epoch.
+---@field playerGUID string
+---@field zone string
+---@field subzone string
+---@field character KnownFoesCharacter
 
 -- Combat log object flags (Mainline `COMBATLOG_OBJECT_TYPE_PLAYER` and
 -- `COMBATLOG_OBJECT_REACTION_HOSTILE`). Their meaning in Forever's recap is
@@ -218,13 +230,100 @@ function ns.Domain.Encounter.FromAttribution(death, enemy, diedAt, isSecret)
   return encounter
 end
 
----Tells whether two Encounters record the same death: same killer, same
----killing blow time.
+---Builds the Encounter for a killing blow the Character landed on a Known
+---Enemy, or says why there is none. Only existing Known Enemies get kills:
+---`fallback` is their newest stored Encounter. The enemy's facts come from
+---the victim's recent sighting, marked observed; without one, name, surname,
+---class and race come from `fallback` (name and surname marked inferred,
+---class and race keeping its Provenance) and the level stays unknown.
+---Every value is checked for secrets before anything reads it.
+---@param kill KnownFoesKill
+---@param isSecret KnownFoesIsSecret
+---@param recent KnownFoesSeenEnemy[] The Enemy Players seen recently.
+---@param fallback KnownFoesEncounter? The victim's newest stored Encounter; nil when the victim is no Known Enemy.
+---@return KnownFoesEncounter? encounter
+---@return "secret"|"not-own-kill"|"not-known-enemy"? reason When there is no Encounter.
+function ns.Domain.Encounter.FromKill(kill, isSecret, recent, fallback)
+  if Secret.Contains(kill, isSecret) then
+    return nil, "secret"
+  end
+  if type(kill.playerGUID) ~= "string" or kill.playerGUID == "" or kill.attackerGUID ~= kill.playerGUID then
+    return nil, "not-own-kill"
+  end
+  if not fallback or fallback.enemy.id ~= kill.targetGUID then
+    return nil, "not-known-enemy"
+  end
+
+  local seen = sightingOf(recent, kill.targetGUID, isSecret)
+  local stored = fallback.enemy
+  local name, surname, nameProvenance = stored.name, stored.surname, "inferred"
+  if seen then
+    name, surname, nameProvenance = seen.name, seen.surname, "observed"
+  end
+  local seenFacts = seen or {}
+  local class = seenFacts.class or stored.class
+  local race = seenFacts.race or stored.race
+
+  local character = kill.character
+  local encounter = {
+    outcome = "kill",
+    time = kill.time,
+    zone = known(kill.zone),
+    subzone = known(kill.subzone),
+    character = { name = character.name, surname = known(character.surname), level = character.level },
+    enemy = {
+      id = kill.targetGUID,
+      idKind = "guid",
+      name = name,
+      surname = surname,
+      class = class,
+      race = race,
+      level = seenFacts.level,
+    },
+  }
+  ---@param fact "class"|"race"
+  ---@return KnownFoesProvenance?
+  local function factProvenance(fact)
+    if seenFacts[fact] then
+      return "observed"
+    end
+    return stored[fact] and (fallback.provenance["enemy." .. fact] or "inferred")
+  end
+  encounter.provenance = {
+    time = "observed",
+    zone = encounter.zone and "observed",
+    subzone = encounter.subzone and "observed",
+    ["character.name"] = "observed",
+    ["character.surname"] = encounter.character.surname and "observed",
+    ["character.level"] = "observed",
+    ["enemy.id"] = "observed",
+    ["enemy.name"] = nameProvenance,
+    ["enemy.surname"] = surname and nameProvenance,
+    ["enemy.class"] = factProvenance("class"),
+    ["enemy.race"] = factProvenance("race"),
+    ["enemy.level"] = seenFacts.level and "observed",
+  }
+  return encounter
+end
+
+---The most seconds between two reports of the same kill: the client may
+---report one killing blow more than once.
+local KILL_REPEAT = 2
+
+---Tells whether two Encounters record the same event: same outcome and
+---Enemy Player, and the same killing blow time for a death or at most
+---`KILL_REPEAT` seconds apart for a kill.
 ---@param a KnownFoesEncounter
 ---@param b KnownFoesEncounter
 ---@return boolean
-function ns.Domain.Encounter.IsSameDeath(a, b)
-  return a.enemy.id == b.enemy.id and a.time == b.time
+function ns.Domain.Encounter.IsSameEncounter(a, b)
+  if a.outcome ~= b.outcome or a.enemy.id ~= b.enemy.id then
+    return false
+  end
+  if a.outcome == "kill" then
+    return math.abs(a.time - b.time) <= KILL_REPEAT
+  end
+  return a.time == b.time
 end
 
 ---The enemy's level minus the Character's at the Encounter: positive

@@ -205,7 +205,7 @@ end)
 
 describe("Domain.KnownEnemies.Activity", function()
   local function death(id, time)
-    return { time = time, enemy = { id = id, name = id } }
+    return { outcome = "death", time = time, enemy = { id = id, name = id } }
   end
 
   local function activity(encounters, todayStart)
@@ -241,7 +241,7 @@ describe("Domain.KnownEnemies.Summary and Nemesis", function()
 
   it("is empty without Encounters", function()
     local result = summary({}, 3)
-    assert.are.same({ deaths = 0, knownEnemies = 0, top = {}, recent = {}, zones = {} }, result)
+    assert.are.same({ deaths = 0, kills = 0, knownEnemies = 0, top = {}, recent = {}, zones = {} }, result)
   end)
 
   it("counts every death and Known Enemy over the account", function()
@@ -414,5 +414,108 @@ describe("Domain.KnownEnemies.LongestStreak", function()
 
     assert.are.equal(4, KnownEnemies.LongestStreak(streaks).count)
     assert.are.equal(1000, KnownEnemies.LongestStreak(tied).first)
+  end)
+end)
+
+describe("Domain.KnownEnemies with kills", function()
+  ---A kill of the Known Enemy `id` at `time`.
+  local function kill(id, time, zone)
+    local result = encounter(id, time)
+    result.outcome, result.zone = "kill", zone
+    return result
+  end
+
+  it("counts deaths and kills apart, and both in the Encounter count", function()
+    local list = loadKnownEnemies().FromEncounters({
+      encounter("a", 100),
+      kill("a", 200),
+      kill("a", 300),
+    })
+    assert.same(
+      { 1, 2, 3, 100, 300 },
+      { list[1].deaths, list[1].kills, list[1].count, list[1].lastDeathTime, list[1].lastTime }
+    )
+    assert.equal("kill", list[1].last.outcome)
+  end)
+
+  it("leaves the last death time out for a Known Enemy with only kills", function()
+    local list = loadKnownEnemies().FromEncounters({ kill("a", 200) })
+    assert.same({ 0, 1 }, { list[1].deaths, list[1].kills })
+    assert.is_nil(list[1].lastDeathTime)
+  end)
+
+  it("sorts by deaths, highest first, ignoring kills", function()
+    local KnownEnemies = loadKnownEnemies()
+    local list = KnownEnemies.FromEncounters({
+      encounter("a", 100),
+      kill("a", 110),
+      kill("a", 120),
+      encounter("b", 200),
+      encounter("b", 210),
+    })
+    assert.same({ "b", "a" }, ids(KnownEnemies.Sort(list, "deaths")))
+  end)
+
+  it("ranks the Nemesis and the top by deaths, and leaves out Known Enemies without deaths", function()
+    local KnownEnemies = loadKnownEnemies()
+    local encounters = {
+      encounter("a", 100),
+      kill("a", 110),
+      kill("a", 120),
+      encounter("b", 200),
+      encounter("b", 210),
+      kill("c", 300),
+    }
+    local result = KnownEnemies.Summary(encounters, 3)
+    assert.equal("b", result.nemesis.id)
+    assert.same({ "b", "a" }, ids(result.top))
+    assert.equal("b", KnownEnemies.Nemesis(KnownEnemies.FromEncounters(encounters)).id)
+    assert.is_nil(KnownEnemies.Nemesis(KnownEnemies.FromEncounters({ kill("c", 300) })))
+  end)
+
+  it("breaks a Nemesis tie by the newest death, not the newest kill", function()
+    local encounters = { encounter("a", 100), kill("a", 900), encounter("b", 200) }
+    assert.equal("b", loadKnownEnemies().Summary(encounters, 3).nemesis.id)
+  end)
+
+  it("counts kills apart in the Summary and keeps them out of deaths, recent deaths and zones", function()
+    local died = encounter("a", 100)
+    died.zone = "Tanaris"
+    local result = loadKnownEnemies().Summary({ died, kill("a", 200, "Feralas"), kill("a", 300, "Feralas") }, 3)
+    assert.same({ 1, 2, 1 }, { result.deaths, result.kills, result.knownEnemies })
+    assert.same({ died }, result.recent)
+    assert.same({ { zone = "Tanaris", count = 1, last = 100 } }, result.zones)
+  end)
+
+  it("keeps kills out of today's deaths and the last death, not out of the Known Enemies", function()
+    local died = encounter("a", 1100)
+    local result = loadKnownEnemies().Activity({ died, kill("a", 1200), kill("b", 1300) }, 1000)
+    assert.same({ 2, 1 }, { result.knownEnemies, result.today })
+    assert.equal(died, result.last)
+  end)
+
+  it("finds streaks among deaths only, with kills in between", function()
+    local KnownEnemies = loadKnownEnemies()
+    local streaks = KnownEnemies.Streaks({
+      encounter("a", 0),
+      kill("a", 60),
+      encounter("a", 120),
+      kill("a", 180),
+      kill("a", 240),
+    })
+    assert.same({}, streaks)
+    local mixed = { encounter("a", 0), kill("a", 60), encounter("a", 120), encounter("a", 240) }
+    local found = KnownEnemies.Streaks(mixed)
+    assert.equal(1, #found)
+    assert.same({ 3, 0, 240 }, { found[1].count, found[1].first, found[1].last })
+  end)
+
+  it("orders a death before a kill at the same time in EncountersOf, whatever the input order", function()
+    local KnownEnemies = loadKnownEnemies()
+    local died, killed = encounter("a", 100), kill("a", 100)
+    for _, input in ipairs({ { died, killed }, { killed, died } }) do
+      local ordered = KnownEnemies.EncountersOf(input, "a")
+      assert.same({ "death", "kill" }, { ordered[1].outcome, ordered[2].outcome })
+    end
   end)
 end)

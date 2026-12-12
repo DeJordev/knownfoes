@@ -4,7 +4,7 @@
 local _, ns = ...
 
 local Secret = ns.Domain.Secret
-local IsSameDeath = ns.Domain.Encounter.IsSameDeath
+local IsSameEncounter = ns.Domain.Encounter.IsSameEncounter
 local Schema = ns.Persistence.Schema
 
 ---The most Encounters kept. The oldest go
@@ -18,9 +18,9 @@ local FILLABLE = { "class", "race" }
 ---The longest personal note, in characters.
 local NOTE_MAX = 120
 
----The account-wide SavedVariable, schema v2.
+---The account-wide SavedVariable, schema v3.
 ---@class KnownFoesDB
----@field schema 2
+---@field schema 3
 ---@field encounters KnownFoesEncounter[] Oldest first, at most 2,000.
 ---@field muted table<string, true>? Muted Known Enemies by identifier. Absent until
 ---the first mute. Holds only identifiers that have Encounters.
@@ -171,9 +171,10 @@ function ns.Persistence.Store.Open(saved)
   return db
 end
 
----Appends an Encounter unless it holds a secret value or records a death
----already stored. Beyond the cap the oldest Encounter is dropped, with
----its Known Enemy's mute and note when no Encounter of theirs is left.
+---Appends an Encounter unless it holds a secret value or records a death or
+---kill already stored (`Encounter.IsSameEncounter`). Beyond the cap the oldest
+---Encounter is dropped, with its Known Enemy's mute and note when no Encounter
+---of theirs is left.
 ---@param db KnownFoesDB
 ---@param encounter KnownFoesEncounter
 ---@param isSecret KnownFoesIsSecret
@@ -185,7 +186,7 @@ function ns.Persistence.Store.Add(db, encounter, isSecret)
   end
   local encounters = db.encounters
   for i = #encounters, 1, -1 do
-    if IsSameDeath(encounters[i], encounter) then
+    if IsSameEncounter(encounters[i], encounter) then
       return false, "duplicate"
     end
   end

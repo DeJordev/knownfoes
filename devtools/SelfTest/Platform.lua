@@ -13,6 +13,8 @@ local _, ns = ...
 ---@field openWorld boolean
 ---@field units table<string, KnownFoesSighting> Visible units by token.
 ---@field death KnownFoesDeath? What the next death reads.
+---@field kill { playerGUID: string, zone: string, subzone: string, character: KnownFoesCharacter }? What the next
+---killing blow reads.
 ---@field unitTooltip fun(tooltip: GameTooltip, id: string?)? The copy's unit tooltip handler, for a test to call.
 local Script = ns.Script
 Script.inCombat, Script.openWorld, Script.units = false, true, {}
@@ -95,6 +97,11 @@ end
 ---@return KnownFoesDeath
 function ns.Platform.ReadDeath()
   return assert(Script.death, "no death is scripted")
+end
+
+---@return { playerGUID: string, zone: string, subzone: string, character: KnownFoesCharacter }
+function ns.Platform.ReadKill()
+  return assert(Script.kill, "no kill is scripted")
 end
 
 ---@param unit UnitToken

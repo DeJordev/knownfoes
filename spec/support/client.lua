@@ -755,6 +755,20 @@ function Client:die(options)
   self:fire("PLAYER_DEAD")
 end
 
+---Reports a killing blow on `victim` (`PARTY_KILL`), landed by the Character
+---unless `by` names someone else. `secret` makes both identifiers secret.
+---@param victim SimulatedUnit
+---@param options { by: SimulatedUnit?, secret: boolean? }?
+function Client:kill(victim, options)
+  options = options or {}
+  ---@type any, any
+  local attacker, target = (options.by or self.character).guid, victim.guid
+  if options.secret then
+    attacker, target = support.SECRET, support.SECRET
+  end
+  self:fire("PARTY_KILL", attacker, target)
+end
+
 ---Moves the Character: the next deaths are recorded in this zone.
 ---@param zone string
 ---@param subzone string?

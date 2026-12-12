@@ -122,6 +122,19 @@ function ns.Platform.ReadDeath()
   }
 end
 
+---Reads the Character's side of a killing blow: identifier, place and the
+---Character. Call it at `PARTY_KILL`, whose arguments name who struck and who died.
+---@return { playerGUID: string, zone: string, subzone: string, character: KnownFoesCharacter }
+function ns.Platform.ReadKill()
+  local name, surname = UnitName("player")
+  return {
+    playerGUID = UnitGUID("player"),
+    zone = GetRealZoneText(),
+    subzone = GetSubZoneText(),
+    character = { name = name, surname = surname, level = UnitLevel("player") },
+  }
+end
+
 ---Reads what Recognition and the recent sightings need about a unit:
 ---identifier, whether it is a player hostile to the Character, name and
 ---surname (Forever has no realms: `UnitName`'s second value is the surname),

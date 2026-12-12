@@ -11,13 +11,18 @@ ns.Persistence = ns.Persistence or {}
 ns.Persistence.Schema = {}
 
 ---The schema `KnownFoesDB` is written in.
-ns.Persistence.Schema.VERSION = 2
+ns.Persistence.Schema.VERSION = 3
 
 ---Migrations keyed by the schema they start from. v2 adds the optional
----`notes` table, so a v1 history needs no change but its new version.
+---`notes` table and v3 the `"kill"` outcome, so older histories need no
+---change but their new version. The bump to v3 makes older addon versions
+---refuse a history with kills instead of dropping them as malformed.
 ---@type table<integer, KnownFoesMigration>
 ns.Persistence.Schema.MIGRATIONS = {
   [1] = function(saved)
+    return saved
+  end,
+  [2] = function(saved)
     return saved
   end,
 }
@@ -58,7 +63,7 @@ local function optionalNumber(value)
   return value == nil or type(value) == "number"
 end
 
----Tells whether a saved entry has the shape of a v1 `KnownFoesEncounter`:
+---Tells whether a saved entry has the shape of a `KnownFoesEncounter`:
 ---every field the addon reads has the right type. Extra fields are not
 ---checked; nothing reads them.
 ---@param entry any
@@ -68,7 +73,7 @@ function ns.Persistence.Schema.IsEncounter(entry)
     return false
   end
   local character, enemy = entry.character, entry.enemy
-  return entry.outcome == "death"
+  return (entry.outcome == "death" or entry.outcome == "kill")
     and type(entry.time) == "number"
     and optionalString(entry.zone)
     and optionalString(entry.subzone)
